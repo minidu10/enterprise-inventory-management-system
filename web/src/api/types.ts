@@ -110,6 +110,26 @@ export interface LowStockItem {
   reorderLevel: number
 }
 
+export interface CategoryValue {
+  category: string
+  units: number
+  value: number
+}
+
+export interface WarehouseStock {
+  warehouseId: string
+  code: string
+  name: string
+  units: number
+  value: number
+}
+
+export interface DailyActivity {
+  date: string // yyyy-MM-dd (UTC)
+  received: number
+  issued: number
+}
+
 export interface Dashboard {
   activeProducts: number
   warehouses: number
@@ -119,4 +139,7 @@ export interface Dashboard {
   lowStockCount: number
   lowStock: LowStockItem[]
   recentMovements: StockMovement[]
+  valueByCategory: CategoryValue[]
+  stockByWarehouse: WarehouseStock[]
+  activity: DailyActivity[]
 }

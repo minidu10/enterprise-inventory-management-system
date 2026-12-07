@@ -7,7 +7,8 @@ A multi-warehouse inventory system built with **ASP.NET Core 10 (C#)**, **SQL Se
 - **Products, categories, suppliers and warehouses**: full create / edit / delete, with search, filters and paging
 - **Stock operations**: receive, issue, transfer between warehouses, and adjust after a stock count
 - **Movement history**: every stock change is recorded with who did it, when, the reference and a note
-- **Dashboard**: stock value, units on hand, low-stock alerts and recent activity
+- **Dashboard**: stock value, units on hand, a 14-day received/issued chart (with a table view), value by category, warehouse share, low-stock alerts and recent activity
+- **Modern UI**: light and dark mode, responsive layout for desktop and mobile, loading skeletons and empty states
 - **Users and roles**: JWT login with ASP.NET Core Identity, account lockout after 5 failed attempts, login rate limiting
 - **Safety**: stock can never go below zero (checked in code and by a database rule); concurrent edits are detected with SQL Server `rowversion`
 
@@ -66,8 +67,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in with the **development** admin account from `src/Inventory.Api/appsettings.Development.json`:
-`admin@inventory.local` / `Admin@12345`
+Open http://localhost:5173. In development the login page shows one-click **demo account** buttons. The accounts come from `src/Inventory.Api/appsettings.Development.json`:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@inventory.local` | `Admin@12345` |
+| Manager | `manager@inventory.local` | `Demo@12345` |
+| Staff | `staff@inventory.local` | `Demo@12345` |
+
+The sample data covers 19 products in 3 warehouses, with 30 days of realistic stock history, so the dashboard charts have something to show.
 
 ## Run everything in Docker
 
@@ -89,7 +97,9 @@ Before running anywhere other than your own PC, copy `.env.example` to `.env` an
 | `Jwt:ExpiryMinutes` | `Jwt__ExpiryMinutes` | Default 60 |
 | `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply EF migrations when the API starts |
 | `Seed:AdminEmail` / `Seed:AdminPassword` | `Seed__AdminEmail` / `Seed__AdminPassword` | Creates the first admin if it doesn't exist |
-| `Seed:SampleData` | `Seed__SampleData` | Demo products and stock (only when the database is empty) |
+| `Seed:SampleData` | `Seed__SampleData` | Demo products and stock history (only when there are no products yet), plus the demo users below |
+| `Seed:DemoUserPassword` | `Seed__DemoUserPassword` | Password for the demo Manager and Staff users. If empty, they are not created |
+| (web build) | `VITE_SHOW_DEMO_LOGINS` | Set to `true` at build time to show the demo account buttons in a production build |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0` | Only needed if the web app runs on a different domain |
 
 > The values in `appsettings.Development.json` and `docker-compose.yml` are for local development only. In production, set secrets with environment variables or a secret store such as Azure Key Vault.

@@ -6,14 +6,12 @@ import {
   Button,
   IconButton,
   Paper,
-  Stack,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TablePagination,
   TableRow,
-  TextField,
 } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useState, type ReactNode } from 'react'
@@ -22,7 +20,7 @@ import { api } from '../api/client'
 import { useCategories, useInvalidate, useWarehouses } from '../api/hooks'
 import type { Category, Paged, Supplier, Warehouse } from '../api/types'
 import { useAuth } from '../auth/useAuth'
-import { ConfirmDialog, PageHeader, StatusChip, TableStatus } from '../components/common'
+import { ConfirmDialog, PageHeader, StatusChip, TableStatus, FilterBar, SearchField } from '../components/common'
 import { FormDialog, type FieldDef } from '../components/FormDialog'
 import { formatNumber } from '../lib/format'
 import { notify } from '../lib/notify'
@@ -272,10 +270,10 @@ export function SuppliersPage() {
         subtitle="Companies you buy stock from"
         actions={canManage && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing('new')}>New supplier</Button>}
       />
-      <Stack direction="row" sx={{ mb: 2 }}>
-        <TextField size="small" label="Search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0) }} sx={{ minWidth: 260 }} />
-      </Stack>
       <Paper variant="outlined">
+        <FilterBar>
+          <SearchField placeholder="Search name, contact or email" value={search} onChange={(v) => { setSearch(v); setPage(0) }} />
+        </FilterBar>
         <DataTable<Supplier>
           rows={data?.items}
           loading={isLoading}

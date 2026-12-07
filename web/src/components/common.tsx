@@ -1,20 +1,26 @@
+import SearchIcon from '@mui/icons-material/Search'
 import {
   Alert,
   Box,
   Button,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  InputAdornment,
+  Skeleton,
   Stack,
   TableCell,
   TableRow,
+  TextField,
   Typography,
+  type SxProps,
+  type Theme,
 } from '@mui/material'
 import { useState, type ReactNode } from 'react'
+import { EmptyState } from './ui'
 import { Navigate, useLocation } from 'react-router'
 import type { MovementType, Role } from '../api/types'
 import { useAuth } from '../auth/useAuth'
@@ -25,11 +31,11 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
       <Box>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 600 }}>
+        <Typography variant="h5" component="h1" sx={{ fontSize: { xs: 22, sm: 26 } }}>
           {title}
         </Typography>
         {subtitle && (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {subtitle}
           </Typography>
         )}
@@ -39,23 +45,63 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   )
 }
 
-/** Loading / error / empty row for a table body. */
-export function TableStatus({ colSpan, loading, error, empty }: { colSpan: number; loading: boolean; error: unknown; empty: boolean }) {
-  if (!loading && !error && !empty) return null
+/** Loading skeleton / error / empty state rows for a table body. */
+export function TableStatus({ colSpan, loading, error, empty, emptyText }: { colSpan: number; loading: boolean; error: unknown; empty: boolean; emptyText?: string }) {
+  if (loading)
+    return (
+      <>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <TableRow key={i}>
+            <TableCell colSpan={colSpan}>
+              <Skeleton variant="rounded" height={28} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </>
+    )
+  if (!error && !empty) return null
   return (
     <TableRow>
-      <TableCell colSpan={colSpan} align="center" sx={{ py: 5 }}>
-        {loading ? (
-          <CircularProgress size={28} />
-        ) : error ? (
+      <TableCell colSpan={colSpan} align="center" sx={{ py: error ? 5 : 0 }}>
+        {error ? (
           <Alert severity="error" sx={{ justifyContent: 'center' }}>
             {errorMessage(error)}
           </Alert>
         ) : (
-          <Typography color="text.secondary">Nothing to show yet.</Typography>
+          <EmptyState title="No results" description={emptyText ?? 'Try a different search or filter.'} />
         )}
       </TableCell>
     </TableRow>
+  )
+}
+
+/** Toolbar row at the top of a table card (search box and filters). */
+export function FilterBar({ children }: { children: ReactNode }) {
+  return (
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ p: 2, borderBottom: 1, borderColor: 'divider', flexWrap: 'wrap', alignItems: { sm: 'center' }, rowGap: 1.5 }}>
+      {children}
+    </Stack>
+  )
+}
+
+export function SearchField({ value, onChange, placeholder, sx }: { value: string; onChange: (value: string) => void; placeholder: string; sx?: SxProps<Theme> }) {
+  return (
+    <TextField
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      sx={[{ minWidth: { sm: 280 } }, ...(Array.isArray(sx) ? sx : [sx])]}
+      slotProps={{
+        input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon fontSize="small" />
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
   )
 }
 

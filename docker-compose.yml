@@ -39,6 +39,7 @@ services:
       Seed__AdminEmail: ${ADMIN_EMAIL:-admin@inventory.local}
       Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin@12345}
       Seed__SampleData: ${SAMPLE_DATA:-true}
+      Seed__DemoUserPassword: ${DEMO_USER_PASSWORD:-Demo@12345}
     ports:
       - "8080:8080"
 

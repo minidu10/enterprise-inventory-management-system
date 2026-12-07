@@ -5,12 +5,10 @@ import TuneIcon from '@mui/icons-material/Tune'
 import {
   Box,
   Button,
-  Chip,
   FormControlLabel,
   IconButton,
   MenuItem,
   Paper,
-  Stack,
   Switch,
   Table,
   TableBody,
@@ -27,7 +25,8 @@ import { useDeferredValue, useState } from 'react'
 import { api } from '../api/client'
 import { useWarehouses } from '../api/hooks'
 import { MOVEMENT_TYPES, type Paged, type StockLevel, type StockMovement } from '../api/types'
-import { MovementChip, PageHeader, TableStatus } from '../components/common'
+import { MovementChip, PageHeader, TableStatus, FilterBar, SearchField } from '../components/common'
+import { StockBar } from '../components/ui'
 import { StockActionDialog, type StockAction, type StockActionPreset } from '../components/StockActionDialog'
 import { formatDateTime, formatNumber, splitWords } from '../lib/format'
 
@@ -78,24 +77,23 @@ export function StockPage() {
         }
       />
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2, flexWrap: 'wrap' }}>
-        <TextField size="small" label="Search product or SKU" value={search} onChange={(e) => { setSearch(e.target.value); resetPage() }} sx={{ minWidth: 240 }} />
-        <TextField size="small" select label="Warehouse" value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); resetPage() }} sx={{ minWidth: 180 }}>
-          <MenuItem value="">All warehouses</MenuItem>
-          {warehouses.data?.map((w) => <MenuItem key={w.id} value={w.id}>{w.code} — {w.name}</MenuItem>)}
-        </TextField>
-        <FormControlLabel control={<Switch checked={lowStockOnly} onChange={(e) => { setLowStockOnly(e.target.checked); resetPage() }} />} label="Low stock only" />
-        <FormControlLabel control={<Switch checked={hideZero} onChange={(e) => { setHideZero(e.target.checked); resetPage() }} />} label="Hide zero" />
-      </Stack>
-
       <Paper variant="outlined">
+        <FilterBar>
+          <SearchField placeholder="Search product or SKU" value={search} onChange={(v) => { setSearch(v); resetPage() }} />
+          <TextField size="small" select label="Warehouse" value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); resetPage() }} sx={{ minWidth: 180 }}>
+            <MenuItem value="">All warehouses</MenuItem>
+            {warehouses.data?.map((w) => <MenuItem key={w.id} value={w.id}>{w.code} — {w.name}</MenuItem>)}
+          </TextField>
+          <FormControlLabel control={<Switch checked={lowStockOnly} onChange={(e) => { setLowStockOnly(e.target.checked); resetPage() }} />} label="Low stock only" />
+          <FormControlLabel control={<Switch checked={hideZero} onChange={(e) => { setHideZero(e.target.checked); resetPage() }} />} label="Hide zero" />
+        </FilterBar>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Product</TableCell>
                 <TableCell>Warehouse</TableCell>
-                <TableCell align="right">On hand</TableCell>
+                <TableCell sx={{ minWidth: 170 }}>On hand</TableCell>
                 <TableCell align="right">Reorder at</TableCell>
                 <TableCell>Last change</TableCell>
                 <TableCell align="right">Quick actions</TableCell>
@@ -104,17 +102,15 @@ export function StockPage() {
             <TableBody>
               <TableStatus colSpan={6} loading={isLoading} error={error} empty={data?.items.length === 0} />
               {data?.items.map((l) => {
-                const low = l.reorderLevel > 0 && l.quantity <= l.reorderLevel
                 return (
                   <TableRow key={l.id} hover>
-                    <TableCell>
+                    <TableCell sx={{ minWidth: 200 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{l.productName}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{l.sku}</Typography>
                     </TableCell>
                     <TableCell>{l.warehouseCode}</TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
-                      {low && <Chip size="small" color="warning" label="Low" sx={{ mr: 1 }} />}
-                      {formatNumber(l.quantity)} {l.unit}
+                    <TableCell>
+                      <StockBar quantity={l.quantity} reorderLevel={l.reorderLevel} unit={l.unit} />
                     </TableCell>
                     <TableCell align="right">{l.reorderLevel > 0 ? formatNumber(l.reorderLevel) : '—'}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(l.updatedAt)}</TableCell>
@@ -168,19 +164,18 @@ export function MovementsPage() {
     <>
       <PageHeader title="Movements" subtitle="Full history of every stock change (audit trail)" />
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
-        <TextField size="small" label="Search product, SKU or reference" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0) }} sx={{ minWidth: 260 }} />
-        <TextField size="small" select label="Warehouse" value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); setPage(0) }} sx={{ minWidth: 180 }}>
-          <MenuItem value="">All warehouses</MenuItem>
-          {warehouses.data?.map((w) => <MenuItem key={w.id} value={w.id}>{w.code} — {w.name}</MenuItem>)}
-        </TextField>
-        <TextField size="small" select label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(0) }} sx={{ minWidth: 160 }}>
-          <MenuItem value="">All types</MenuItem>
-          {MOVEMENT_TYPES.map((t) => <MenuItem key={t} value={t}>{splitWords(t)}</MenuItem>)}
-        </TextField>
-      </Stack>
-
       <Paper variant="outlined">
+        <FilterBar>
+          <SearchField placeholder="Search product, SKU or reference" value={search} onChange={(v) => { setSearch(v); setPage(0) }} />
+          <TextField size="small" select label="Warehouse" value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); setPage(0) }} sx={{ minWidth: 180 }}>
+            <MenuItem value="">All warehouses</MenuItem>
+            {warehouses.data?.map((w) => <MenuItem key={w.id} value={w.id}>{w.code} — {w.name}</MenuItem>)}
+          </TextField>
+          <TextField size="small" select label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(0) }} sx={{ minWidth: 160 }}>
+            <MenuItem value="">All types</MenuItem>
+            {MOVEMENT_TYPES.map((t) => <MenuItem key={t} value={t}>{splitWords(t)}</MenuItem>)}
+          </TextField>
+        </FilterBar>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
@@ -202,8 +197,8 @@ export function MovementsPage() {
                 <TableRow key={m.id} hover>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(m.occurredAt)}</TableCell>
                   <TableCell><MovementChip type={m.type} /></TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{m.productName}</Typography>
+                  <TableCell sx={{ minWidth: 220 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{m.productName}</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{m.sku}</Typography>
                   </TableCell>
                   <TableCell>{m.warehouseCode}</TableCell>
@@ -213,7 +208,7 @@ export function MovementsPage() {
                   <TableCell align="right">{formatNumber(m.balanceAfter)}</TableCell>
                   <TableCell>{m.reference ?? '—'}</TableCell>
                   <TableCell sx={{ maxWidth: 240 }}>{m.note ?? '—'}</TableCell>
-                  <TableCell>{m.performedBy ?? '—'}</TableCell>
+                  <TableCell sx={{ color: 'text.secondary' }}>{m.performedBy ?? '—'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
