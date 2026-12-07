@@ -18,13 +18,18 @@ type LoginForm = z.infer<typeof schema>
 
 /**
  * One-click demo sign-in buttons. Shown in development, or in a build made with
- * VITE_SHOW_DEMO_LOGINS=true (for a demo server). Never enable it on a real production system.
+ * VITE_SHOW_DEMO_LOGINS=true (for a public demo server). Never enable it on a real production system.
+ * Outside development the Admin button only appears if VITE_DEMO_ADMIN_PASSWORD is set,
+ * so a public demo can keep the admin account private.
  */
+// Use import.meta.env.* directly (not via a variable) so Vite can drop dev-only values from production builds.
 const showDemoLogins = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === 'true'
+const adminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || (import.meta.env.DEV ? 'Admin@12345' : '')
+const userPassword = import.meta.env.VITE_DEMO_USER_PASSWORD || 'Demo@12345'
 const demoAccounts = [
-  { role: 'Admin', email: 'admin@inventory.local', password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD ?? 'Admin@12345' },
-  { role: 'Manager', email: 'manager@inventory.local', password: import.meta.env.VITE_DEMO_USER_PASSWORD ?? 'Demo@12345' },
-  { role: 'Staff', email: 'staff@inventory.local', password: import.meta.env.VITE_DEMO_USER_PASSWORD ?? 'Demo@12345' },
+  ...(adminPassword ? [{ role: 'Admin', email: 'admin@inventory.local', password: adminPassword }] : []),
+  { role: 'Manager', email: 'manager@inventory.local', password: userPassword },
+  { role: 'Staff', email: 'staff@inventory.local', password: userPassword },
 ]
 
 const highlights = [

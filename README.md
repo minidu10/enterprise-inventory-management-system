@@ -86,7 +86,35 @@ docker compose up -d --build
 - Web app: http://localhost:3000
 - API: http://localhost:8080
 
-Before running anywhere other than your own PC, copy `.env.example` to `.env` and set strong values.
+This file is for local use. For a server, use `docker-compose.prod.yml` (below).
+
+## Deploy to a Linux server
+
+`docker-compose.prod.yml` runs the same three containers with production settings:
+
+- only port 80 (nginx) is published; the API and SQL Server are reachable only inside the Docker network
+- SQL Server **Express** edition, which is free for production use
+- every container restarts automatically, and the database is kept in a Docker volume
+- all secrets come from a `.env` file; the stack refuses to start if a required one is missing
+
+On an Ubuntu server with Docker installed:
+
+```bash
+git clone https://github.com/minidu10/enterprise-inventory-management-system.git inventory
+cd inventory
+cp .env.example .env   # set strong values; SAMPLE_DATA=true and SHOW_DEMO_LOGINS=true for a demo server
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Update to the latest version:
+
+```bash
+git pull && docker compose -f docker-compose.prod.yml up -d --build
+```
+
+On Oracle Cloud, port 80 must be allowed both in the subnet's security list and in the server's own firewall (`iptables`).
+
+With `SHOW_DEMO_LOGINS=true` the login page shows one-click **Manager** and **Staff** buttons. The Admin account is never shown there; sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`.
 
 ## Configuration
 
@@ -99,7 +127,7 @@ Before running anywhere other than your own PC, copy `.env.example` to `.env` an
 | `Seed:AdminEmail` / `Seed:AdminPassword` | `Seed__AdminEmail` / `Seed__AdminPassword` | Creates the first admin if it doesn't exist |
 | `Seed:SampleData` | `Seed__SampleData` | Demo products and stock history (only when there are no products yet), plus the demo users below |
 | `Seed:DemoUserPassword` | `Seed__DemoUserPassword` | Password for the demo Manager and Staff users. If empty, they are not created |
-| (web build) | `VITE_SHOW_DEMO_LOGINS` | Set to `true` at build time to show the demo account buttons in a production build |
+| (web build) | `VITE_SHOW_DEMO_LOGINS` | Set to `true` at build time to show the Manager/Staff demo buttons in a production build (`SHOW_DEMO_LOGINS` in `.env` for `docker-compose.prod.yml`) |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0` | Only needed if the web app runs on a different domain |
 
 > The values in `appsettings.Development.json` and `docker-compose.yml` are for local development only. In production, set secrets with environment variables or a secret store such as Azure Key Vault.

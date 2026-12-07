@@ -1,0 +1,61 @@
+# Production / demo-server stack. Only the web container is reachable from outside (port 80);
+# nginx forwards /api to the API, and SQL Server is only reachable inside the Docker network.
+#
+#   cp .env.example .env      # then set strong values
+#   docker compose -f docker-compose.prod.yml up -d --build
+
+name: inventory
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+      MSSQL_PID: Express # free edition that is licensed for production use (10 GB per database)
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Inventory.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      # Trust X-Forwarded-For from nginx so login rate limiting sees the real client IP.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__Default: "Server=db,1433;Database=InventoryDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Database__MigrateOnStartup: "true"
+      Seed__AdminEmail: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      Seed__SampleData: ${SAMPLE_DATA:-false}
+      Seed__DemoUserPassword: ${DEMO_USER_PASSWORD:-}
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_SHOW_DEMO_LOGINS: ${SHOW_DEMO_LOGINS:-false}
+        VITE_DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-80}:80"
+
+volumes:
+  sql-data:
