@@ -22,7 +22,7 @@ export function Logo({ compact = false, inverted = false }: { compact?: boolean;
         </svg>
       </Box>
       {!compact && (
-        <Box>
+        <Box sx={{ minWidth: 0, whiteSpace: 'nowrap' }}>
           <Typography sx={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1, letterSpacing: '-0.02em', color: inverted ? '#fff' : 'text.primary' }}>
             Enterprise Inventory
           </Typography>
